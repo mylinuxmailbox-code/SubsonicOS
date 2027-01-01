@@ -142,12 +142,12 @@ mod wayland_ui {
                 sw_start.set_visible(!sw_start.is_visible());
             });
 
-            // Floating Liquid Glass Dock (zwlr_layer_shell_v1)
+            // Floating Liquid Glass Dock (zwlr_layer_shell_v1) — single glass layer on dock_box only
             let dock_win = ApplicationWindow::builder()
                 .application(app)
                 .title("SubsonicOS Dock")
                 .build();
-            dock_win.add_css_class("subsonic-dock");
+            dock_win.add_css_class("subsonic-bar");
             if layer_supported {
                 dock_win.init_layer_shell();
                 dock_win.set_layer(Layer::Top);

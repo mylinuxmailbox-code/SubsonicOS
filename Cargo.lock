@@ -627,7 +627,6 @@ name = "subsonic-taskman"
 version = "0.1.0"
 dependencies = [
  "gtk4",
- "subsonic-core",
 ]
 
 [[package]]
@@ -635,7 +634,7 @@ name = "subsonic-terminal"
 version = "0.1.0"
 dependencies = [
  "gtk4",
- "subsonic-core",
+ "libc",
 ]
 
 [[package]]

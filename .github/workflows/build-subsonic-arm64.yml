@@ -158,3 +158,48 @@ jobs:
             build/kernel/config-*
             build/subsonic-aarch64-*.img
           if-no-files-found: warn
+
+  alpine-gtk4-arm64:
+    runs-on: ubuntu-24.04-arm
+    container:
+      image: alpine:edge
+    timeout-minutes: 25
+    steps:
+      - name: Install Alpine AArch64 GTK4 + layer-shell + Rust toolchain
+        run: |
+          apk update
+          apk add --no-cache \
+            rust cargo pkgconfig build-base \
+            gtk4.0-dev gtk4-layer-shell-dev \
+            file git
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify AArch64 Alpine environment
+        run: |
+          uname -a
+          test "$(uname -m)" = "aarch64"
+          rustc -vV
+
+      - name: Test Rust workspace (incl. real POSIX PTY)
+        run: cargo test --workspace
+
+      - name: Build ALL 5 SubsonicOS apps with --features gtk-ui
+        run: |
+          cargo build --release --features gtk-ui \
+            -p subsonic-shell \
+            -p subsonic-terminal \
+            -p subsonic-finder \
+            -p subsonic-taskman \
+            -p subsonic-settings
+          ls -lh target/release/subsonic-shell \
+            target/release/subsonic-terminal \
+            target/release/subsonic-finder \
+            target/release/subsonic-taskman \
+            target/release/subsonic-settings
+          for bin in subsonic-shell subsonic-terminal subsonic-finder subsonic-taskman subsonic-settings; do
+            echo "=== ldd $bin ==="
+            ldd "target/release/$bin"
+          done
+

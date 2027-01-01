@@ -1,5 +1,8 @@
-//! Core scrollback buffer, ANSI escape stripper, and shell detection for Subsonic Terminal.
+//! Core scrollback buffer, ANSI escape stripper, shell detection, and real POSIX PTY.
 //! Keeps terminal emulation logic decoupled from GTK4 for fast, portable unit tests.
+
+pub mod pty;
+pub use pty::PtySession;
 
 use std::collections::VecDeque;
 use std::env;
