@@ -90,6 +90,16 @@ jobs:
           file "build/kernel/Image-${KERNEL_TRACK}"
           ls -lh "build/kernel/Image-${KERNEL_TRACK}"
 
+      - name: Save ARM64 kernel cache
+        if: always() && steps.kernel-cache.outputs.cache-hit != 'true' && hashFiles('build/kernel/Image-*') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            build/kernel/Image-*
+            build/kernel/config-*
+            build/kernel/modules
+          key: ${{ steps.kernel-cache.outputs.cache-primary-key }}
+
       - name: Assemble Alpine AArch64 rootfs & build-time initramfs
         env:
           KERNEL_TRACK: ${{ inputs.kernel_track || '7.3-lts' }}
@@ -117,7 +127,7 @@ jobs:
           if [ -r "$INITRD_IMG" ]; then
             INITRD_ARGS=(-initrd "$INITRD_IMG")
           fi
-          timeout 180 qemu-system-aarch64 \
+          sudo timeout 180 qemu-system-aarch64 \
             -machine virt,accel=tcg \
             -cpu cortex-a76 \
             -smp 2 \
