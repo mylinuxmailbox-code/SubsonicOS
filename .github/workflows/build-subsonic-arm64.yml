@@ -114,7 +114,7 @@ jobs:
           INITRD_IMG="build/rootfs/boot/initramfs-${KERNEL_TRACK}"
           DISK_IMG="build/subsonic-aarch64-${KERNEL_TRACK}.img"
           INITRD_ARGS=()
-          if [ -f "$INITRD_IMG" ]; then
+          if [ -r "$INITRD_IMG" ]; then
             INITRD_ARGS=(-initrd "$INITRD_IMG")
           fi
           timeout 180 qemu-system-aarch64 \
@@ -173,8 +173,12 @@ jobs:
             gtk4.0-dev gtk4-layer-shell-dev \
             file git
 
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Checkout repository via git (no JS actions in Alpine ARM64)
+        run: |
+          git init
+          git remote add origin "https://github.com/${{ github.repository }}.git"
+          git fetch --depth 1 origin "${{ github.sha }}"
+          git checkout FETCH_HEAD
 
       - name: Verify AArch64 Alpine environment
         run: |
