@@ -190,7 +190,7 @@ jobs:
             echo "=== Alpine Environment ==="
             uname -a
             test "$(uname -m)" = "aarch64"
-            apk add --no-cache rust cargo pkgconfig build-base gtk4.0-dev gtk4-layer-shell-dev file
+            apk add --no-cache rust cargo pkgconfig build-base gtk4.0-dev gtk4-layer-shell-dev webkit2gtk-6.0-dev file curl tar
             rustc -vV
             cargo test --workspace
             cargo build --release --features gtk-ui \
@@ -199,13 +199,19 @@ jobs:
               -p subsonic-finder \
               -p subsonic-taskman \
               -p subsonic-settings \
-              -p subsonic-onboarding
+              -p subsonic-onboarding \
+              -p subsonic-update
             mkdir -p dist-bins
-            for bin in subsonic-shell subsonic-terminal subsonic-finder subsonic-taskman subsonic-settings subsonic-onboarding; do
+            for bin in subsonic-shell subsonic-terminal subsonic-finder subsonic-taskman subsonic-settings subsonic-onboarding subsonic-update; do
               cp "target/release/$bin" "dist-bins/$bin"
               echo "=== ldd $bin ==="
               ldd "target/release/$bin"
             done
+            # Build pinned Lunar Browser (commit 51b2bb1) without modifying Lunar repo
+            mkdir -p /tmp/lunar-src
+            curl -fsSL "https://github.com/mylinuxmailbox-code/Lunar/archive/51b2bb1.tar.gz" | tar -xz --strip-components=1 -C /tmp/lunar-src
+            (cd /tmp/lunar-src/Linux && cargo build --release --package lunar-linux --features gtk-ui)
+            cp /tmp/lunar-src/Linux/target/release/lunar-linux dist-bins/lunar-linux
             ls -lh dist-bins/
           '
 

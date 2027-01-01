@@ -1,0 +1,9 @@
+[package]
+name = "subsonic-update"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Signed Alpine APK update and kernel track orchestrator for SubsonicOS (never uses --allow-untrusted)."
+
+[dependencies]
+subsonic-core = { path = "../subsonic-core" }

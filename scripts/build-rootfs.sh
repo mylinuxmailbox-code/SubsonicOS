@@ -77,7 +77,7 @@ install -m 0644 "$REPO_ROOT/assets/branding/subsonic-logo.svg" "$ROOTFS_DIR/usr/
 SUBSONIC_BIN_DIR="${SUBSONIC_BIN_DIR:-$REPO_ROOT/build/subsonic-bins}"
 if [[ -d "$SUBSONIC_BIN_DIR" ]]; then
   echo "==> Installing SubsonicOS AArch64 binaries from $SUBSONIC_BIN_DIR"
-  for bin in subsonic-shell subsonic-terminal subsonic-finder subsonic-taskman subsonic-settings subsonic-onboarding; do
+  for bin in subsonic-shell subsonic-terminal subsonic-finder subsonic-taskman subsonic-settings subsonic-onboarding subsonic-update lunar-linux; do
     if [[ -f "$SUBSONIC_BIN_DIR/$bin" ]]; then
       install -m 0755 "$SUBSONIC_BIN_DIR/$bin" "$ROOTFS_DIR/usr/local/bin/$bin"
     fi
@@ -85,6 +85,14 @@ if [[ -d "$SUBSONIC_BIN_DIR" ]]; then
 fi
 
 # Install desktop entries for Spotlight & Start Menu discovery
+cat > "$ROOTFS_DIR/usr/share/applications/lunar-browser.desktop" <<'EOF'
+[Desktop Entry]
+Name=Lunar Browser
+Comment=Lightweight Native Browser
+Exec=lunar-linux
+Type=Application
+Categories=Network;WebBrowser;
+EOF
 cat > "$ROOTFS_DIR/usr/share/applications/subsonic-finder.desktop" <<'EOF'
 [Desktop Entry]
 Name=Subsonic Finder
@@ -163,7 +171,7 @@ ps -o pid,rss,comm > /dev/ttyAMA0
 echo "--- WAYLAND_CHECK ---" > /dev/ttyAMA0
 command -v kwin_wayland >/dev/null 2>&1 && echo "KWIN_PRESENT=yes" > /dev/ttyAMA0 || echo "KWIN_PRESENT=no" > /dev/ttyAMA0
 command -v plasmashell >/dev/null 2>&1 && echo "PLASMA_SHELL_PRESENT=yes" > /dev/ttyAMA0 || echo "PLASMA_SHELL_PRESENT=no" > /dev/ttyAMA0
-for b in subsonic-shell subsonic-terminal subsonic-finder subsonic-taskman subsonic-settings subsonic-onboarding; do
+for b in subsonic-shell subsonic-terminal subsonic-finder subsonic-taskman subsonic-settings subsonic-onboarding subsonic-update lunar-linux; do
   if [ -x "/usr/local/bin/$b" ]; then
     echo "APP_${b}=installed" > /dev/ttyAMA0
   else
