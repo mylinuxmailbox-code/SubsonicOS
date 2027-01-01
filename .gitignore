@@ -1,0 +1,13 @@
+/target/
+**/target/
+/build/
+/dist/
+/out/
+*.img
+*.iso
+*.qcow2
+*.raw
+*.apk
+*.tar.zst
+*.tar.gz
+.DS_Store
