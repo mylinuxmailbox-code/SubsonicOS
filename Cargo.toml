@@ -8,6 +8,8 @@ members = [
     "crates/subsonic-finder",
     "crates/subsonic-taskman",
     "crates/subsonic-settings",
+    "crates/subsonic-hwdetect",
+    "crates/subsonic-onboarding",
 ]
 resolver = "2"
 

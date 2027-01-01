@@ -1,0 +1,15 @@
+[package]
+name = "subsonic-onboarding"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "SubsonicOS first-boot onboarding state machine and signed APK driver orchestrator."
+
+[dependencies]
+subsonic-core = { path = "../subsonic-core" }
+subsonic-hwdetect = { path = "../subsonic-hwdetect" }
+gtk4 = { version = "0.9", optional = true }
+
+[features]
+default = []
+gtk-ui = ["dep:gtk4"]
