@@ -585,10 +585,26 @@ name = "subsonic-core"
 version = "0.1.0"
 
 [[package]]
+name = "subsonic-finder"
+version = "0.1.0"
+dependencies = [
+ "gtk4",
+]
+
+[[package]]
 name = "subsonic-ipc"
 version = "0.1.0"
 dependencies = [
  "subsonic-core",
+]
+
+[[package]]
+name = "subsonic-settings"
+version = "0.1.0"
+dependencies = [
+ "gtk4",
+ "subsonic-core",
+ "subsonic-ipc",
 ]
 
 [[package]]
@@ -605,6 +621,22 @@ dependencies = [
 [[package]]
 name = "subsonic-spotlight"
 version = "0.1.0"
+
+[[package]]
+name = "subsonic-taskman"
+version = "0.1.0"
+dependencies = [
+ "gtk4",
+ "subsonic-core",
+]
+
+[[package]]
+name = "subsonic-terminal"
+version = "0.1.0"
+dependencies = [
+ "gtk4",
+ "subsonic-core",
+]
 
 [[package]]
 name = "syn"

@@ -1,0 +1,15 @@
+[package]
+name = "subsonic-settings"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "SubsonicOS Settings & Theme customization app (every control writes real config and signals IPC)."
+
+[dependencies]
+subsonic-core = { path = "../subsonic-core" }
+subsonic-ipc = { path = "../subsonic-ipc" }
+gtk4 = { version = "0.9", optional = true }
+
+[features]
+default = []
+gtk-ui = ["dep:gtk4"]

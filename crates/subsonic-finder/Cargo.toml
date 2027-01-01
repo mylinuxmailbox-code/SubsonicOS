@@ -1,0 +1,13 @@
+[package]
+name = "subsonic-finder"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Lightweight native Rust file manager for SubsonicOS (GTK4 optional via --features gtk-ui)."
+
+[dependencies]
+gtk4 = { version = "0.9", optional = true }
+
+[features]
+default = []
+gtk-ui = ["dep:gtk4"]

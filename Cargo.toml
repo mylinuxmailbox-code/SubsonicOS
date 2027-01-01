@@ -4,6 +4,10 @@ members = [
     "crates/subsonic-ipc",
     "crates/subsonic-spotlight",
     "crates/subsonic-shell",
+    "crates/subsonic-terminal",
+    "crates/subsonic-finder",
+    "crates/subsonic-taskman",
+    "crates/subsonic-settings",
 ]
 resolver = "2"
 
