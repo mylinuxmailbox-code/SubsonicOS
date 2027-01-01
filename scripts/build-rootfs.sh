@@ -69,6 +69,55 @@ install -m 0755 "$REPO_ROOT/os/openrc/subsonic-session" "$ROOTFS_DIR/etc/init.d/
 echo "subsonic" > "$ROOTFS_DIR/etc/hostname"
 echo "kernel_track=${KERNEL_TRACK}" > "$ROOTFS_DIR/etc/subsonic/release"
 
+# Install branding logo
+mkdir -p "$ROOTFS_DIR/usr/share/subsonic/branding" "$ROOTFS_DIR/usr/share/applications"
+install -m 0644 "$REPO_ROOT/assets/branding/subsonic-logo.svg" "$ROOTFS_DIR/usr/share/subsonic/branding/subsonic-logo.svg"
+
+# Install compiled Alpine AArch64 GTK4 Rust binaries if provided
+SUBSONIC_BIN_DIR="${SUBSONIC_BIN_DIR:-$REPO_ROOT/build/subsonic-bins}"
+if [[ -d "$SUBSONIC_BIN_DIR" ]]; then
+  echo "==> Installing SubsonicOS AArch64 binaries from $SUBSONIC_BIN_DIR"
+  for bin in subsonic-shell subsonic-terminal subsonic-finder subsonic-taskman subsonic-settings subsonic-onboarding; do
+    if [[ -f "$SUBSONIC_BIN_DIR/$bin" ]]; then
+      install -m 0755 "$SUBSONIC_BIN_DIR/$bin" "$ROOTFS_DIR/usr/local/bin/$bin"
+    fi
+  done
+fi
+
+# Install desktop entries for Spotlight & Start Menu discovery
+cat > "$ROOTFS_DIR/usr/share/applications/subsonic-finder.desktop" <<'EOF'
+[Desktop Entry]
+Name=Subsonic Finder
+Comment=File Manager
+Exec=subsonic-finder
+Type=Application
+Categories=System;FileManager;
+EOF
+cat > "$ROOTFS_DIR/usr/share/applications/subsonic-terminal.desktop" <<'EOF'
+[Desktop Entry]
+Name=Subsonic Terminal
+Comment=Interactive PTY Terminal
+Exec=subsonic-terminal
+Type=Application
+Categories=System;TerminalEmulator;
+EOF
+cat > "$ROOTFS_DIR/usr/share/applications/subsonic-taskman.desktop" <<'EOF'
+[Desktop Entry]
+Name=Subsonic Task Manager
+Comment=Processes & Memory
+Exec=subsonic-taskman
+Type=Application
+Categories=System;Monitor;
+EOF
+cat > "$ROOTFS_DIR/usr/share/applications/subsonic-settings.desktop" <<'EOF'
+[Desktop Entry]
+Name=Subsonic Settings
+Comment=System & Appearance
+Exec=subsonic-settings
+Type=Application
+Categories=Settings;
+EOF
+
 # Basic fstab for QEMU virt ext4 root
 cat > "$ROOTFS_DIR/etc/fstab" <<'EOF'
 /dev/vda / ext4 rw,relatime 0 1
@@ -114,6 +163,13 @@ ps -o pid,rss,comm > /dev/ttyAMA0
 echo "--- WAYLAND_CHECK ---" > /dev/ttyAMA0
 command -v kwin_wayland >/dev/null 2>&1 && echo "KWIN_PRESENT=yes" > /dev/ttyAMA0 || echo "KWIN_PRESENT=no" > /dev/ttyAMA0
 command -v plasmashell >/dev/null 2>&1 && echo "PLASMA_SHELL_PRESENT=yes" > /dev/ttyAMA0 || echo "PLASMA_SHELL_PRESENT=no" > /dev/ttyAMA0
+for b in subsonic-shell subsonic-terminal subsonic-finder subsonic-taskman subsonic-settings subsonic-onboarding; do
+  if [ -x "/usr/local/bin/$b" ]; then
+    echo "APP_${b}=installed" > /dev/ttyAMA0
+  else
+    echo "APP_${b}=missing" > /dev/ttyAMA0
+  fi
+done
 echo "=== SUBSONIC_VERIFY_DONE ===" > /dev/ttyAMA0
 if grep -q "subsonic.autopoweroff=1" /proc/cmdline; then
   poweroff -f

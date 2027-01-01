@@ -26,6 +26,7 @@ permissions:
 
 jobs:
   build-and-boot-arm64:
+    needs: alpine-gtk4-arm64
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
 
@@ -100,13 +101,20 @@ jobs:
             build/kernel/modules
           key: ${{ steps.kernel-cache.outputs.cache-primary-key }}
 
+      - name: Download compiled SubsonicOS Alpine AArch64 binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: subsonic-apps-aarch64
+          path: build/subsonic-bins
+
       - name: Assemble Alpine AArch64 rootfs & build-time initramfs
         env:
           KERNEL_TRACK: ${{ inputs.kernel_track || '7.3-lts' }}
+          SUBSONIC_BIN_DIR: ${{ github.workspace }}/build/subsonic-bins
         run: |
           sudo -E ./scripts/build-rootfs.sh
-          sudo file build/rootfs/sbin/init build/rootfs/bin/busybox
-          ls -lh build/rootfs/boot/
+          sudo file build/rootfs/sbin/init build/rootfs/bin/busybox build/rootfs/usr/local/bin/subsonic-shell
+          ls -lh build/rootfs/boot/ build/rootfs/usr/local/bin/
 
       - name: Build raw ext4 disk image
         env:
@@ -171,47 +179,39 @@ jobs:
 
   alpine-gtk4-arm64:
     runs-on: ubuntu-24.04-arm
-    container:
-      image: alpine:edge
     timeout-minutes: 25
     steps:
-      - name: Install Alpine AArch64 GTK4 + layer-shell + Rust toolchain
-        run: |
-          apk update
-          apk add --no-cache \
-            rust cargo pkgconfig build-base \
-            gtk4.0-dev gtk4-layer-shell-dev \
-            file curl tar
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Fetch repository tarball (no JS actions in Alpine ARM64)
+      - name: Build & test ALL 6 SubsonicOS apps inside native Alpine AArch64 container
         run: |
-          curl -fsSL "https://github.com/${{ github.repository }}/archive/${{ github.sha }}.tar.gz" \
-            | tar -xz --strip-components=1
+          docker run --rm -v "$PWD:/src" -w /src alpine:edge sh -eu -c '
+            echo "=== Alpine Environment ==="
+            uname -a
+            test "$(uname -m)" = "aarch64"
+            apk add --no-cache rust cargo pkgconfig build-base gtk4.0-dev gtk4-layer-shell-dev file
+            rustc -vV
+            cargo test --workspace
+            cargo build --release --features gtk-ui \
+              -p subsonic-shell \
+              -p subsonic-terminal \
+              -p subsonic-finder \
+              -p subsonic-taskman \
+              -p subsonic-settings \
+              -p subsonic-onboarding
+            mkdir -p dist-bins
+            for bin in subsonic-shell subsonic-terminal subsonic-finder subsonic-taskman subsonic-settings subsonic-onboarding; do
+              cp "target/release/$bin" "dist-bins/$bin"
+              echo "=== ldd $bin ==="
+              ldd "target/release/$bin"
+            done
+            ls -lh dist-bins/
+          '
 
-      - name: Verify AArch64 Alpine environment
-        run: |
-          uname -a
-          test "$(uname -m)" = "aarch64"
-          rustc -vV
-
-      - name: Test Rust workspace (incl. real POSIX PTY)
-        run: cargo test --workspace
-
-      - name: Build ALL 5 SubsonicOS apps with --features gtk-ui
-        run: |
-          cargo build --release --features gtk-ui \
-            -p subsonic-shell \
-            -p subsonic-terminal \
-            -p subsonic-finder \
-            -p subsonic-taskman \
-            -p subsonic-settings
-          ls -lh target/release/subsonic-shell \
-            target/release/subsonic-terminal \
-            target/release/subsonic-finder \
-            target/release/subsonic-taskman \
-            target/release/subsonic-settings
-          for bin in subsonic-shell subsonic-terminal subsonic-finder subsonic-taskman subsonic-settings; do
-            echo "=== ldd $bin ==="
-            ldd "target/release/$bin"
-          done
+      - name: Upload compiled SubsonicOS AArch64 binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: subsonic-apps-aarch64
+          path: dist-bins/*
 
