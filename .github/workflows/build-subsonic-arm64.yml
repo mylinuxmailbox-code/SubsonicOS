@@ -71,7 +71,18 @@ jobs:
           bash -n scripts/*.sh
           sh -n os/alpine/subsonic-session.sh
 
+      - name: Restore cached ARM64 kernel build
+        id: kernel-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/kernel/Image-*
+            build/kernel/config-*
+            build/kernel/modules
+          key: subsonic-kernel-${{ inputs.kernel_track || '7.3-lts' }}-${{ hashFiles('os/kernel/*.config', 'scripts/build-kernel.sh') }}
+
       - name: Build ARM64 Linux kernel
+        if: steps.kernel-cache.outputs.cache-hit != 'true'
         env:
           KERNEL_TRACK: ${{ inputs.kernel_track || '7.3-lts' }}
         run: |
@@ -111,16 +122,17 @@ jobs:
             -cpu cortex-a76 \
             -smp 2 \
             -m 2048 \
-            -nographic \
+            -display none \
             -kernel "$KERNEL_IMG" \
             "${INITRD_ARGS[@]}" \
             -append "root=/dev/vda rw console=ttyAMA0 subsonic.autopoweroff=1" \
             -drive "file=${DISK_IMG},format=raw,if=virtio" \
             -device virtio-net-pci \
-            -serial stdio \
+            -serial mon:stdio \
             | tee build/serial-boot.log || true
 
           echo "=== Verifying serial boot log ==="
+          cat build/serial-boot.log || true
           if grep -qi "Kernel panic" build/serial-boot.log; then
             echo "ERROR: Kernel panic detected!" >&2
             exit 1
