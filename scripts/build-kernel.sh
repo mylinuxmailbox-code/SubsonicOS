@@ -10,7 +10,7 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 case "$KERNEL_TRACK" in
   7.3-lts)
-    KERNEL_VERSION="${KERNEL_VERSION:-7.3}"
+    KERNEL_VERSION="${KERNEL_VERSION:-7.3.11}"
     FRAGMENTS=("$REPO_ROOT/os/kernel/7.3-lts.config")
     ;;
   7.4-exp)
@@ -35,6 +35,11 @@ if [[ "$(uname -m)" != "aarch64" && -z "$CROSS_COMPILE" ]]; then
   exit 1
 fi
 
+case "$OUT_DIR" in
+  /*) ;;
+  *) OUT_DIR="$REPO_ROOT/$OUT_DIR" ;;
+esac
+
 mkdir -p "$OUT_DIR"
 SRC_TARBALL="$OUT_DIR/linux-${KERNEL_VERSION}.tar.xz"
 SRC_DIR="$OUT_DIR/linux-${KERNEL_VERSION}"
@@ -54,7 +59,8 @@ make -C "$SRC_DIR" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" olddefconfig
 
 echo "==> Building Image and modules (${JOBS} jobs)"
 make -C "$SRC_DIR" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" -j"$JOBS" Image modules
-make -C "$SRC_DIR" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" INSTALL_MOD_PATH="$REPO_ROOT/$OUT_DIR/modules" modules_install
+make -C "$SRC_DIR" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" INSTALL_MOD_PATH="$OUT_DIR/modules" modules_install
 
 cp "$SRC_DIR/arch/arm64/boot/Image" "$OUT_DIR/Image-${KERNEL_TRACK}"
+cp "$SRC_DIR/.config" "$OUT_DIR/config-${KERNEL_TRACK}"
 echo "==> Kernel ready: $OUT_DIR/Image-${KERNEL_TRACK}"
