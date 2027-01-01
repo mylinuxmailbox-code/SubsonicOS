@@ -1,0 +1,42 @@
+name: SubsonicOS ARM64 Foundation
+
+# NOTE: GitHub-hosted `ubuntu-24.04-arm` runners are free on PUBLIC repositories.
+# On PRIVATE repositories, ARM64 runner availability depends on org/plan billing.
+# Strictly AArch64 only — no x86_64 jobs.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      kernel_track:
+        description: "Kernel track (7.3-lts default or 7.4-exp experimental)"
+        required: false
+        default: "7.3-lts"
+        type: choice
+        options:
+          - 7.3-lts
+          - 7.4-exp
+
+permissions:
+  contents: read
+
+jobs:
+  rust-foundation:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable toolchain (aarch64)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run zero-dependency workspace tests
+        run: cargo test --workspace --locked || cargo test --workspace
+
+      - name: Build release crates
+        run: cargo build --workspace --release
+
+      - name: Validate shell scripts
+        run: bash -n scripts/*.sh os/alpine/subsonic-session.sh

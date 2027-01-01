@@ -1,0 +1,16 @@
+#!/sbin/openrc-run
+# Minimal OpenRC launcher for the SubsonicOS KWin Wayland session (no Plasma shell).
+
+name="subsonic-session"
+description="SubsonicOS Wayland compositor session"
+
+depend() {
+    need dbus seatd udev
+    after networkmanager
+}
+
+command="/usr/local/bin/subsonic-session.sh"
+command_background=true
+pidfile="/run/subsonic-session.pid"
+output_log="/var/log/subsonic-session.log"
+error_log="/var/log/subsonic-session.err"

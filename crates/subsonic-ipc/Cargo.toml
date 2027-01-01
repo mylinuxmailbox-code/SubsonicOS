@@ -1,0 +1,9 @@
+[package]
+name = "subsonic-ipc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Minimal zero-dependency Unix domain socket IPC protocol for SubsonicOS desktop components."
+
+[dependencies]
+subsonic-core = { path = "../subsonic-core" }

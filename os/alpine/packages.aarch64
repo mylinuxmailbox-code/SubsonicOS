@@ -1,0 +1,37 @@
+# SubsonicOS Phase 3 Foundation — Alpine AArch64 base package list
+# ARM64 / AArch64 exclusively. Zero AI packages. Zero Plasma desktop shell apps.
+
+# Base Alpine & init
+alpine-base
+openrc
+apk-tools
+mkinitfs
+busybox
+eudev
+dbus
+seatd
+tzdata
+ca-certificates
+doas
+e2fsprogs
+dosfstools
+util-linux
+
+# Networking & audio
+networkmanager
+wpa_supplicant
+pipewire
+wireplumber
+
+# Graphics & minimal Wayland compositor (KWin only, no plasma-desktop / plasmashell)
+mesa-dri-gallium
+mesa-egl
+mesa-gles
+kwin
+qt6-qtwayland
+font-dejavu
+font-inter
+
+# Rust desktop toolkit & browser runtime (Phase 4/5/7)
+gtk4.0
+gtk4-layer-shell

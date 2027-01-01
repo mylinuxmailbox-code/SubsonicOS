@@ -132,8 +132,7 @@ sequenceDiagram
     participant SH as subsonic-shell (Rust)
 
     FW->>K: Load Image + initramfs + DTB (if board requires)
-    K->>I: Mount rootfs (ext4/btrfs), load storage/DRM modules
-    I->>O: switch_root → /sbin/init (OpenRC)
+    I["mkinitfs image (built at image-build time)"] --> O["switch_root → /sbin/init (OpenRC)"]
     O->>O: Start udev, dbus, seatd, networking, pipewire (lazy)
     O->>S: Launch minimal display/session manager
     S->>KW: Start kwin_wayland --exit-with-session
@@ -165,8 +164,8 @@ sequenceDiagram
 - **Theme Customization Shell:** Writes GTK4 CSS tokens + KWin color/decoration config + wallpaper atomically; signals live reload over `subsonic-ipc`.
 
 **Window-list integration caveat (critical verification item for Phase 4):**
-- KWin implements `zwlr_layer_shell_v1` for panels/docks, and exposes running windows via **Plasma Window Management** (`org_kde_plasma_window_management`) rather than `wlr-foreign-toplevel-management`.
-- Phase 4 will test a minimal Rust Wayland protocol binding for `org_kde_plasma_window_management` (via `wayland-client` XML codegen) before falling back to any DBus/KWin scripting bridge. No Plasma shell process will be launched.
+- Use `zwlr_layer_shell_v1` for top bar and dock surfaces, **subject to runtime Wayland protocol verification** on the packaged KWin version.
+- Treat `org_kde_plasma_window_management` as **optional, version-dependent KDE integration**, not a mandatory public API. If absent or incompatible on the shipped KWin build, fall back cleanly to launcher-only dock behavior without crashing or spawning `plasmashell`.
 
 ---
 
@@ -253,7 +252,7 @@ All numbers below are **engineering budgets**, not benchmark results. Actual mea
 1. **Phase 3 — Foundation:**
    - Initialize Cargo workspace (`subsonic-core`, `subsonic-ipc`).
    - Add Alpine AArch64 rootfs & UEFI QEMU `virt` image scripts (`KERNEL_TRACK=7.3-lts` default, `7.4-exp` flag).
-   - Set up GitHub Actions `ubuntu-24.04-arm` build workflow (since host macOS lacks `xorriso`/`mksquashfs`/Docker).
+   - Set up GitHub Actions `ubuntu-24.04-arm` build workflow (verify runner availability based on repo visibility: free on public repos, billed/org-plan gated on private repos).
    - Boot to Wayland session in `qemu-system-aarch64`, record real boot time & idle RAM.
 2. **Phase 4 — Desktop Shell (`subsonic-shell` + `subsonic-spotlight`):**
    - Original minimalist SubsonicOS SVG logo.
