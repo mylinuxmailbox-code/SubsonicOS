@@ -77,6 +77,7 @@ mod ui {
                 .default_height(520)
                 .child(&root)
                 .build();
+            win.add_css_class("subsonic-app");
 
             let pty_close = pty.clone();
             win.connect_close_request(move |_| {

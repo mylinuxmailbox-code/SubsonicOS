@@ -96,6 +96,16 @@ pub fn render_liquid_glass_css(config: &SubsonicConfig, tokens: &ThemeTokens) ->
         DockPosition::Bottom => "6px 12px",
         DockPosition::Left | DockPosition::Right => "12px 6px",
     };
+    let motion = if config.reduced_motion {
+        "transition: none;"
+    } else {
+        "transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 140ms cubic-bezier(0.16, 1, 0.3, 1);"
+    };
+    let press = if config.reduced_motion {
+        ""
+    } else {
+        ".subsonic-pill:active { transform: scale(0.97); }"
+    };
 
     format!(
         r#"
@@ -103,6 +113,7 @@ window.subsonic-bar, window.subsonic-dock, window.subsonic-overlay {{
     background-color: transparent;
     color: {fg_hex};
     font-family: "Inter", "SF Pro Display", "DejaVu Sans", sans-serif;
+    font-size: 12.5px;
 }}
 .subsonic-topbar {{
     min-height: {bar_h}px;
@@ -122,10 +133,12 @@ window.subsonic-bar, window.subsonic-dock, window.subsonic-overlay {{
     padding: 4px 10px;
     background-color: transparent;
     border: none;
+    {motion}
 }}
 .subsonic-pill:hover {{
     background-color: rgba(255, 255, 255, 0.10);
 }}
+{press}
 .subsonic-accent {{
     background-color: {accent};
     color: #FFFFFF;

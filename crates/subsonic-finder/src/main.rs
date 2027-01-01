@@ -85,6 +85,7 @@ mod ui {
                 .default_height(560)
                 .child(&root)
                 .build();
+            win.add_css_class("subsonic-app");
             win.present();
         });
 

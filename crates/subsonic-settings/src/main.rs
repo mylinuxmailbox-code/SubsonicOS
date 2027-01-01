@@ -11,7 +11,10 @@ mod ui {
     use std::cell::RefCell;
     use std::path::PathBuf;
     use std::rc::Rc;
-    use subsonic_core::{AppearanceMode, DockPosition, SubsonicConfig, DEFAULT_CONFIG_DIR};
+    use subsonic_core::{
+        theme::render_app_css, AppearanceMode, DockPosition, SubsonicConfig, ThemeTokens,
+        DEFAULT_CONFIG_DIR,
+    };
     use subsonic_ipc::default_socket_path;
     use subsonic_settings::{apply_appearance, apply_dock, save_and_notify};
 
@@ -27,8 +30,34 @@ mod ui {
                 SubsonicConfig::load_from(&cfg_path).unwrap_or_default(),
             ));
 
-            let root = GtkBox::new(Orientation::Vertical, 10);
+            let provider = gtk4::CssProvider::new();
+            {
+                let c = config.borrow();
+                provider.load_from_data(&render_app_css(
+                    c.appearance,
+                    &c.accent_hex,
+                    c.reduced_motion,
+                    &ThemeTokens::default(),
+                ));
+            }
+            if let Some(display) = gtk4::gdk::Display::default() {
+                gtk4::style_context_add_provider_for_display(
+                    &display,
+                    &provider,
+                    gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
+                );
+            }
+
+            let root = GtkBox::new(Orientation::Vertical, 12);
+            root.set_margin_top(20);
+            root.set_margin_bottom(20);
+            root.set_margin_start(20);
+            root.set_margin_end(20);
+            let title = Label::new(Some("Settings"));
+            title.add_css_class("subsonic-title");
             let status = Label::new(Some("Appearance & Dock"));
+            status.add_css_class("subsonic-muted");
+            root.append(&title);
             let row_app = GtkBox::new(Orientation::Horizontal, 6);
             for (lbl, mode) in [
                 ("System", AppearanceMode::System),
@@ -79,10 +108,11 @@ mod ui {
             let win = ApplicationWindow::builder()
                 .application(app)
                 .title("Subsonic Settings")
-                .default_width(640)
-                .default_height(420)
+                .default_width(680)
+                .default_height(460)
                 .child(&root)
                 .build();
+            win.add_css_class("subsonic-app");
             win.present();
         });
 

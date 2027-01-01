@@ -22,13 +22,36 @@ mod ui {
             let report = HardwareReport::scan_system();
             let state = Rc::new(RefCell::new(OnboardingState::new(report.propose_packages())));
 
-            let root = GtkBox::new(Orientation::Vertical, 12);
-            root.append(&Label::new(Some("SubsonicOS")));
-            root.append(&Label::new(Some(&format!(
+            let provider = gtk4::CssProvider::new();
+            provider.load_from_data(&subsonic_core::theme::render_app_css(
+                state.borrow().config.appearance,
+                &state.borrow().config.accent_hex,
+                state.borrow().config.reduced_motion,
+                &subsonic_core::ThemeTokens::default(),
+            ));
+            if let Some(display) = gtk4::gdk::Display::default() {
+                gtk4::style_context_add_provider_for_display(
+                    &display,
+                    &provider,
+                    gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
+                );
+            }
+
+            let root = GtkBox::new(Orientation::Vertical, 16);
+            root.set_margin_top(32);
+            root.set_margin_bottom(32);
+            root.set_margin_start(36);
+            root.set_margin_end(36);
+            let title = Label::new(Some("SubsonicOS"));
+            title.add_css_class("subsonic-title");
+            root.append(&title);
+            let hw = Label::new(Some(&format!(
                 "Detected: {} ({} devices)",
                 report.cpu_model,
                 report.devices.len()
-            ))));
+            )));
+            hw.add_css_class("subsonic-muted");
+            root.append(&hw);
 
             let app_row = GtkBox::new(Orientation::Horizontal, 8);
             for (lbl, mode) in [
@@ -44,6 +67,7 @@ mod ui {
             root.append(&app_row);
 
             let finish_btn = Button::with_label("Finish Setup");
+            finish_btn.add_css_class("subsonic-primary");
             let s_fin = state.clone();
             let app_c = app.clone();
             finish_btn.connect_clicked(move |_| {
@@ -57,10 +81,11 @@ mod ui {
             let win = ApplicationWindow::builder()
                 .application(app)
                 .title("Welcome to SubsonicOS")
-                .default_width(820)
-                .default_height(560)
+                .default_width(860)
+                .default_height(580)
                 .child(&root)
                 .build();
+            win.add_css_class("subsonic-app");
             win.present();
         });
         app.run();
