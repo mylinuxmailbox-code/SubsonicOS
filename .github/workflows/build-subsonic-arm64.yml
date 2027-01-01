@@ -171,14 +171,12 @@ jobs:
           apk add --no-cache \
             rust cargo pkgconfig build-base \
             gtk4.0-dev gtk4-layer-shell-dev \
-            file git
+            file curl tar
 
-      - name: Checkout repository via git (no JS actions in Alpine ARM64)
+      - name: Fetch repository tarball (no JS actions in Alpine ARM64)
         run: |
-          git init
-          git remote add origin "https://github.com/${{ github.repository }}.git"
-          git fetch --depth 1 origin "${{ github.sha }}"
-          git checkout FETCH_HEAD
+          curl -fsSL "https://github.com/${{ github.repository }}/archive/${{ github.sha }}.tar.gz" \
+            | tar -xz --strip-components=1
 
       - name: Verify AArch64 Alpine environment
         run: |
