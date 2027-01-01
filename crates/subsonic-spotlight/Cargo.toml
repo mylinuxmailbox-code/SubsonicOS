@@ -1,0 +1,9 @@
+[package]
+name = "subsonic-spotlight"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Fast, zero-bloat Spotlight search engine and calculator for SubsonicOS (no AI, no full-disk polling)."
+
+# Intentionally zero external dependencies for minimal binary size and fast startup.
+[dependencies]

@@ -82,8 +82,8 @@ if ! grep -q "ttyAMA0" "$ROOTFS_DIR/etc/inittab" 2>/dev/null; then
   echo 'ttyAMA0::respawn:/sbin/getty -L 115200 ttyAMA0 vt100' >> "$ROOTFS_DIR/etc/inittab"
 fi
 
-# Configure minimal OpenRC runlevels
-for svc in devfs dmesg mdev hwdrivers; do
+# Configure minimal OpenRC runlevels (eudev handles device nodes; omit mdev to avoid hotplug warning)
+for svc in devfs dmesg hwdrivers; do
   if [[ -e "$ROOTFS_DIR/etc/init.d/$svc" ]]; then
     ln -sf "/etc/init.d/$svc" "$ROOTFS_DIR/etc/runlevels/sysinit/$svc"
   fi

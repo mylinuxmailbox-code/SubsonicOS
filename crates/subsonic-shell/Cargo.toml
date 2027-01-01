@@ -1,0 +1,19 @@
+[package]
+name = "subsonic-shell"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "SubsonicOS Rust desktop shell (top bar, floating Liquid Glass dock, Start Menu, Spotlight, notifications)."
+
+[dependencies]
+subsonic-core = { path = "../subsonic-core" }
+subsonic-ipc = { path = "../subsonic-ipc" }
+subsonic-spotlight = { path = "../subsonic-spotlight", optional = true }
+
+# Native Wayland GTK4 + zwlr_layer_shell_v1 enabled on Linux with `--features gtk-ui`.
+gtk4 = { version = "0.9", optional = true }
+gtk4-layer-shell = { version = "0.4", optional = true }
+
+[features]
+default = []
+gtk-ui = ["dep:gtk4", "dep:gtk4-layer-shell", "dep:subsonic-spotlight"]
