@@ -1,0 +1,9 @@
+[package]
+name = "subsonic-hwdetect"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Zero-dependency ARM64 hardware scanner and safe driver recommendation mapper for SubsonicOS."
+
+# Intentionally zero external dependencies.
+[dependencies]

@@ -1,0 +1,13 @@
+[package]
+name = "subsonic-taskman"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Lightweight Linux /proc and /sys process & memory monitor for SubsonicOS (never fabricates GPU metrics)."
+
+[dependencies]
+gtk4 = { version = "0.9", optional = true }
+
+[features]
+default = []
+gtk-ui = ["dep:gtk4"]

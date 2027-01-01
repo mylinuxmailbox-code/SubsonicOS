@@ -1,0 +1,28 @@
+# SubsonicOS pinned Lunar Browser package recipe for Alpine Linux AArch64.
+# Read-only external reference to https://github.com/mylinuxmailbox-code/Lunar (commit 51b2bb1).
+# Does NOT modify /Users/vihaang/Lunar.
+
+pkgname=lunar-browser
+pkgver=1.2.0
+pkgrel=0
+_commit=51b2bb1
+pkgdesc="Lunar — ultra-lightweight native Rust browser (GTK4 + WebKitGTK 6.0)"
+url="https://github.com/mylinuxmailbox-code/Lunar"
+arch="aarch64"
+license="Apache-2.0"
+depends="gtk4.0 webkit2gtk-6.0"
+makedepends="cargo rust gtk4.0-dev webkit2gtk-6.0-dev pkgconf"
+source="$pkgname-$_commit.tar.gz::https://github.com/mylinuxmailbox-code/Lunar/archive/$_commit.tar.gz"
+builddir="$srcdir/Lunar-$_commit/Linux"
+
+build() {
+    cargo build --release --package lunar-linux --features gtk-ui
+}
+
+check() {
+    cargo test --workspace
+}
+
+package() {
+    install -Dm755 target/release/lunar-linux "$pkgdir/usr/bin/lunar-linux"
+}

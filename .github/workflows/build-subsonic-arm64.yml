@@ -6,7 +6,9 @@ name: SubsonicOS ARM64 Foundation
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - phase-3.5-boot-verify
   pull_request:
   workflow_dispatch:
     inputs:
@@ -23,20 +25,193 @@ permissions:
   contents: read
 
 jobs:
-  rust-foundation:
+  build-and-boot-arm64:
+    needs: alpine-gtk4-arm64
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify native ARM64 environment
+        run: |
+          echo "UNAME=$(uname -a)"
+          test "$(uname -m)" = "aarch64"
+          echo "HOST_ARCH=$(uname -m)"
+
+      - name: Install kernel, rootfs & QEMU build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            bc \
+            bison \
+            flex \
+            libssl-dev \
+            libelf-dev \
+            xz-utils \
+            curl \
+            e2fsprogs \
+            cpio \
+            kmod \
+            qemu-system-arm \
+            file
+
       - name: Install Rust stable toolchain (aarch64)
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Run zero-dependency workspace tests
-        run: cargo test --workspace --locked || cargo test --workspace
-
-      - name: Build release crates
-        run: cargo build --workspace --release
+      - name: Run Rust workspace tests & release build
+        run: |
+          rustc -vV
+          cargo test --workspace
+          cargo build --workspace --release
 
       - name: Validate shell scripts
-        run: bash -n scripts/*.sh os/alpine/subsonic-session.sh
+        run: |
+          bash -n scripts/*.sh
+          sh -n os/alpine/subsonic-session.sh
+
+      - name: Restore cached ARM64 kernel build
+        id: kernel-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/kernel/Image-*
+            build/kernel/config-*
+            build/kernel/modules
+          key: subsonic-kernel-${{ inputs.kernel_track || '7.3-lts' }}-${{ hashFiles('os/kernel/*.config', 'scripts/build-kernel.sh') }}
+
+      - name: Build ARM64 Linux kernel
+        if: steps.kernel-cache.outputs.cache-hit != 'true'
+        env:
+          KERNEL_TRACK: ${{ inputs.kernel_track || '7.3-lts' }}
+        run: |
+          ./scripts/build-kernel.sh
+          file "build/kernel/Image-${KERNEL_TRACK}"
+          ls -lh "build/kernel/Image-${KERNEL_TRACK}"
+
+      - name: Save ARM64 kernel cache
+        if: always() && steps.kernel-cache.outputs.cache-hit != 'true' && hashFiles('build/kernel/Image-*') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            build/kernel/Image-*
+            build/kernel/config-*
+            build/kernel/modules
+          key: ${{ steps.kernel-cache.outputs.cache-primary-key }}
+
+      - name: Download compiled SubsonicOS Alpine AArch64 binaries
+        uses: actions/download-artifact@v4
+        with:
+          name: subsonic-apps-aarch64
+          path: build/subsonic-bins
+
+      - name: Assemble Alpine AArch64 rootfs & build-time initramfs
+        env:
+          KERNEL_TRACK: ${{ inputs.kernel_track || '7.3-lts' }}
+          SUBSONIC_BIN_DIR: ${{ github.workspace }}/build/subsonic-bins
+        run: |
+          sudo -E ./scripts/build-rootfs.sh
+          sudo file build/rootfs/sbin/init build/rootfs/bin/busybox build/rootfs/usr/local/bin/subsonic-shell
+          ls -lh build/rootfs/boot/ build/rootfs/usr/local/bin/
+
+      - name: Build raw ext4 disk image
+        env:
+          KERNEL_TRACK: ${{ inputs.kernel_track || '7.3-lts' }}
+        run: |
+          sudo -E ./scripts/build-image.sh
+          ls -lh "build/subsonic-aarch64-${KERNEL_TRACK}.img"
+
+      - name: Boot SubsonicOS in QEMU ARM64 virt & verify telemetry
+        env:
+          KERNEL_TRACK: ${{ inputs.kernel_track || '7.3-lts' }}
+        run: |
+          mkdir -p build
+          KERNEL_IMG="build/kernel/Image-${KERNEL_TRACK}"
+          INITRD_IMG="build/rootfs/boot/initramfs-${KERNEL_TRACK}"
+          DISK_IMG="build/subsonic-aarch64-${KERNEL_TRACK}.img"
+          INITRD_ARGS=()
+          if [ -r "$INITRD_IMG" ]; then
+            INITRD_ARGS=(-initrd "$INITRD_IMG")
+          fi
+          sudo timeout 180 qemu-system-aarch64 \
+            -machine virt,accel=tcg \
+            -cpu cortex-a76 \
+            -smp 2 \
+            -m 2048 \
+            -display none \
+            -kernel "$KERNEL_IMG" \
+            "${INITRD_ARGS[@]}" \
+            -append "root=/dev/vda rw console=ttyAMA0 subsonic.autopoweroff=1" \
+            -drive "file=${DISK_IMG},format=raw,if=virtio" \
+            -device virtio-net-pci \
+            -serial mon:stdio \
+            | tee build/serial-boot.log || true
+
+          echo "=== Verifying serial boot log ==="
+          cat build/serial-boot.log || true
+          if grep -qi "Kernel panic" build/serial-boot.log; then
+            echo "ERROR: Kernel panic detected!" >&2
+            exit 1
+          fi
+          if ! grep -q "SUBSONIC_BOOT_READY" build/serial-boot.log; then
+            echo "ERROR: SUBSONIC_BOOT_READY marker not reached!" >&2
+            exit 1
+          fi
+          if ! grep -q "SUBSONIC_VERIFY_DONE" build/serial-boot.log; then
+            echo "ERROR: SUBSONIC_VERIFY_DONE marker not reached!" >&2
+            exit 1
+          fi
+          echo "PASS: SubsonicOS ARM64 booted, mounted rootfs, ran OpenRC, and reported telemetry."
+
+      - name: Upload boot logs & ARM64 artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: subsonic-arm64-boot-verify
+          path: |
+            build/serial-boot.log
+            build/kernel/Image-*
+            build/kernel/config-*
+            build/subsonic-aarch64-*.img
+          if-no-files-found: warn
+
+  alpine-gtk4-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build & test ALL 6 SubsonicOS apps inside native Alpine AArch64 container
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src alpine:edge sh -eu -c '
+            echo "=== Alpine Environment ==="
+            uname -a
+            test "$(uname -m)" = "aarch64"
+            apk add --no-cache rust cargo pkgconfig build-base gtk4.0-dev gtk4-layer-shell-dev file
+            rustc -vV
+            cargo test --workspace
+            cargo build --release --features gtk-ui \
+              -p subsonic-shell \
+              -p subsonic-terminal \
+              -p subsonic-finder \
+              -p subsonic-taskman \
+              -p subsonic-settings \
+              -p subsonic-onboarding
+            mkdir -p dist-bins
+            for bin in subsonic-shell subsonic-terminal subsonic-finder subsonic-taskman subsonic-settings subsonic-onboarding; do
+              cp "target/release/$bin" "dist-bins/$bin"
+              echo "=== ldd $bin ==="
+              ldd "target/release/$bin"
+            done
+            ls -lh dist-bins/
+          '
+
+      - name: Upload compiled SubsonicOS AArch64 binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: subsonic-apps-aarch64
+          path: dist-bins/*
+
